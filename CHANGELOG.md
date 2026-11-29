@@ -10,6 +10,7 @@ All notable changes to this action are documented here. The format follows [Keep
 - A cache hit restored the unpacked binary and ran it without verification. The cache now holds the downloaded release files, which are verified on every run before anything is extracted, and a cached download that fails verification fails the step. The cache key changes, so the first run after upgrading downloads again.
 - The `version` input accepts only `latest` or a `vX.Y.Z` tag, and `latest` is resolved to its tag before the download, the cache key, and the signer identity are derived from it.
 - The release workflow's major-tag update requires the whole tag to be `vX.Y.Z`, not only its prefix.
+- Dependabot keeps the SHA-pinned actions in the workflows and `action.yml` current.
 
 ## [1.1.0] - 2026-11-12
 
