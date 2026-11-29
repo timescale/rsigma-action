@@ -67,7 +67,7 @@ Exit codes follow the rsigma house scheme: `1` is findings (fails the gate), `2`
 
 | Input | Default | Description |
 |---|---|---|
-| `version` | `latest` | rsigma release to install (e.g. `v0.17.0`). `latest` resolves the newest release once, then pins it for the cache key. Pinning a tag is recommended. |
+| `version` | `latest` | rsigma release tag to install (e.g. `v0.28.0`), or `latest`. `latest` resolves the newest release once, and the resolved tag selects the download, the cache key, and the attestation signer. Pinning a tag is recommended. |
 | `rules` | `rules/` | Rule file or directory, passed to every step. |
 | `pipelines` | unset | Pipeline names or paths (one per line), forwarded as repeated `-p`. |
 | `working-directory` | `.` | Repo-relative root for all paths. |
@@ -116,13 +116,31 @@ permissions:
 
 ## Binary verification
 
-The install step downloads the `rsigma-<target>` archive from the [timescale/rsigma releases](https://github.com/timescale/rsigma/releases) and verifies it twice before putting it on `PATH`: the `SHA256SUMS` manifest entry must match, and the SLSA build-provenance attestation must verify against `timescale/rsigma` with `gh attestation verify`. There is no insecure fallback. The unpacked binary is cached per version and target, so steady-state runs skip the download and verification.
+The install step downloads the `rsigma-<target>` archive and the `SHA256SUMS` manifest from the [timescale/rsigma releases](https://github.com/timescale/rsigma/releases) and verifies them before anything is extracted or executed, with `vX.Y.Z` set to the resolved release tag:
+
+```bash
+gh attestation verify SHA256SUMS \
+  --repo timescale/rsigma \
+  --cert-identity 'https://github.com/timescale/rsigma/.github/workflows/release-binaries.yml@refs/tags/vX.Y.Z' \
+  --deny-self-hosted-runners
+gh attestation verify rsigma-<target>.tar.gz \
+  --repo timescale/rsigma \
+  --cert-identity 'https://github.com/timescale/rsigma/.github/workflows/release-binaries.yml@refs/tags/vX.Y.Z' \
+  --deny-self-hosted-runners
+```
+
+A pass proves that each file is covered by build provenance that Sigstore signed for the `release-binaries.yml` workflow of `timescale/rsigma`, running on a GitHub-hosted runner for that exact release tag. Files from another repository, another workflow, another release, a branch, or a self-hosted runner fail. The archive's digest must then match its entry in the verified `SHA256SUMS`. Any failure stops the action, and there is no insecure fallback.
+
+The `version` input accepts only `latest` or a `vX.Y.Z` tag, the only tags rsigma releases from. `latest` is resolved to its tag first, and that tag selects the download, the cache key, and the signer identity, so a run never verifies against a different release than the one it installs.
+
+The cache holds the downloaded release files per version and target, not the unpacked binary, so a cache hit skips only the download: the files are verified again on every run. A cache entry that fails verification fails the step instead of being replaced by a fresh download; delete the entry from the repository's Actions caches to recover.
 
 ## Requirements
 
 - The fields-drift diff needs git history for the merge-base, so check out with `fetch-depth: 0`.
 - The action supports the six rsigma release targets: Linux, macOS, and Windows on amd64 and arm64.
-- Minimum rsigma version: `v0.17.0` (the release where `rule backtest` and `rule coverage` shipped). Older versions work for lint, validate, and fields-drift only. The format check needs `v0.27.0`, the release where `rule fmt` shipped.
+- Minimum rsigma version: `v0.17.0` (the release where `rule backtest` and `rule coverage` shipped). Versions from `v0.14.0`, the first release with an attested `SHA256SUMS`, install and work for lint, validate, and fields-drift only. The format check needs `v0.27.0`, the release where `rule fmt` shipped.
+- The runner's GitHub CLI must support `gh attestation verify --cert-identity` and `--deny-self-hosted-runners`. GitHub-hosted runners do; on a self-hosted runner with an older `gh`, the install step fails.
 
 ## Pinning
 
@@ -138,7 +156,7 @@ The floating `v1` major tag is moved to each `v1.x.y` release. The `version` inp
 
 - `bash tests/run-golden.sh` runs the golden tests for the annotation and comment renderers (pure functions over captured rsigma output, no rsigma binary needed). Regenerate with `bash tests/update-golden.sh` after an intentional formatting change.
 - `shellcheck -x scripts/*.sh tests/*.sh` must pass.
-- `.github/workflows/e2e.yml` runs the action against `fixtures/` on the ubuntu/macos/windows matrix.
+- `.github/workflows/e2e.yml` runs the action against `fixtures/` on the ubuntu/macos/windows matrix, and runs `tests/assert-install-verification.sh`, which checks that the install step accepts a genuine release and refuses another release's files.
 - `zizmor --pedantic` must pass on the workflows and `action.yml`.
 
 ## License

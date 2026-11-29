@@ -19,10 +19,18 @@ if [[ "${version}" == "latest" ]]; then
   fi
 fi
 
+# rsigma releases only from vX.Y.Z tags, and the version becomes part of the
+# attestation signer identity the install step verifies against.
+if [[ ! "${version}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "::error title=rsigma-action::version must be latest or an rsigma release tag such as v0.28.0, not '${version//[$'\r\n']/ }'" >&2
+  exit 1
+fi
+
+download_dir="${RUNNER_TEMP}/rsigma-action/download"
 bin_dir="${RUNNER_TEMP}/rsigma-action/bin"
 work="${RUNNER_TEMP}/rsigma-action/work"
 artifacts="${work}/artifacts"
-mkdir -p "${bin_dir}" "${artifacts}" "${work}/status"
+mkdir -p "${download_dir}" "${bin_dir}" "${artifacts}" "${work}/status"
 
 {
   echo "version=${version}"
@@ -31,6 +39,7 @@ mkdir -p "${bin_dir}" "${artifacts}" "${work}/status"
 
 {
   echo "RSIGMA_TARGET=${target}"
+  echo "RSIGMA_DOWNLOAD_DIR=${download_dir}"
   echo "RSIGMA_BIN_DIR=${bin_dir}"
   echo "RSIGMA_WORK=${work}"
   echo "RSIGMA_ARTIFACTS=${artifacts}"
