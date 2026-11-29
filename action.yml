@@ -145,7 +145,7 @@ runs:
     # Caches the downloaded release files, which the install step verifies on
     # every run, so a cache entry is never executed unverified.
     - name: Cache rsigma release download
-      uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # v6.0.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ env.RSIGMA_DOWNLOAD_DIR }}
         key: rsigma-download-${{ steps.resolve.outputs.version }}-${{ steps.resolve.outputs.target }}
@@ -235,7 +235,7 @@ runs:
     # case where no backtest/coverage report was produced.
     - name: Upload reports
       if: ${{ always() }}
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: rsigma-reports
         path: ${{ env.RSIGMA_ARTIFACTS }}
