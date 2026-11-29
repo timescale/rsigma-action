@@ -147,7 +147,7 @@ The cache holds the downloaded release files per version and target, not the unp
 For hardened consumers, pin the action by full commit SHA:
 
 ```yaml
-- uses: timescale/rsigma-action@<full-sha> # v1.1.0
+- uses: timescale/rsigma-action@<full-sha> # v1.2.0
 ```
 
 The floating `v1` major tag is moved to each `v1.x.y` release. The `version` input that selects the rsigma engine is independent of the action version, and pinning a concrete `version` (rather than `latest`) keeps runs reproducible.
