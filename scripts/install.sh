@@ -75,10 +75,12 @@ if [[ -z "${expected}" ]]; then
   exit 1
 fi
 
+# Hash from stdin: GNU sha256sum prefixes its output with `\` when the file
+# name contains a backslash, as Windows RUNNER_TEMP paths do.
 if command -v sha256sum >/dev/null 2>&1; then
-  actual="$(sha256sum "${dl}/${archive}" | awk '{print $1}')"
+  actual="$(sha256sum <"${dl}/${archive}" | awk '{print $1}')"
 else
-  actual="$(shasum -a 256 "${dl}/${archive}" | awk '{print $1}')"
+  actual="$(shasum -a 256 <"${dl}/${archive}" | awk '{print $1}')"
 fi
 
 if [[ "${expected}" != "${actual}" ]]; then

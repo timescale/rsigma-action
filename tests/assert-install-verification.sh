@@ -22,7 +22,15 @@ if [[ "${RUNNER_OS}" == "Windows" ]]; then
   bin="rsigma.exe"
 fi
 
-scratch="$(mktemp -d)"
+# On a runner, stage under RUNNER_TEMP as the action does, so Windows exercises
+# its `D:\a\_temp` style paths.
+if [[ -n "${RUNNER_TEMP:-}" ]]; then
+  scratch="${RUNNER_TEMP}/rsigma-install-test"
+  rm -rf "${scratch}"
+  mkdir -p "${scratch}"
+else
+  scratch="$(mktemp -d)"
+fi
 trap 'rm -rf "${scratch}"' EXIT
 
 fail=0
