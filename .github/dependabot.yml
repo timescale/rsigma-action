@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Covers the workflows and the composite action.yml at the root, all pinned
+  # by commit SHA.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions-updates:
+        patterns:
+          - "*"
+    cooldown:
+      default-days: 7

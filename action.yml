@@ -14,7 +14,7 @@ branding:
 
 inputs:
   version:
-    description: rsigma release to install (e.g. v0.17.0). `latest` resolves the newest release once, then pins it for the cache key. Pinning a tag is recommended.
+    description: rsigma release tag to install (e.g. v0.28.0), or `latest`. `latest` resolves the newest release once, and the resolved tag selects the download, the cache key, and the attestation signer. Pinning a tag is recommended.
     required: false
     default: latest
   rules:
@@ -142,19 +142,19 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/scripts/resolve.sh"
 
-    - name: Cache rsigma binary
-      id: cache
+    # Caches the downloaded release files, which the install step verifies on
+    # every run, so a cache entry is never executed unverified.
+    - name: Cache rsigma release download
       uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # v6.0.0
       with:
-        path: ${{ env.RSIGMA_BIN_DIR }}
-        key: rsigma-${{ steps.resolve.outputs.version }}-${{ steps.resolve.outputs.target }}
+        path: ${{ env.RSIGMA_DOWNLOAD_DIR }}
+        key: rsigma-download-${{ steps.resolve.outputs.version }}-${{ steps.resolve.outputs.target }}
 
     - name: Install rsigma
       shell: bash
       env:
         RSIGMA_VERSION: ${{ steps.resolve.outputs.version }}
         RSIGMA_REPO: timescale/rsigma
-        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/scripts/install.sh"
 

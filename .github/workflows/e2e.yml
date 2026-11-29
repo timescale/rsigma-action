@@ -148,6 +148,29 @@ jobs:
           EXPECTED_UNFORMATTED: "0"
         run: bash tests/assert-fmt.sh
 
+  # The jobs above exercise the full install through the action; this one runs
+  # the install script directly so it can stage another release's files as a
+  # cached download, which the action's cache step would otherwise replace.
+  install-verification:
+    name: install verification (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    permissions:
+      contents: read # checkout + read public rsigma releases via the token
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Assert install verifies a release and refuses another tag's files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tests/assert-install-verification.sh
+
   gate-fails:
     name: gate fails on a bad expectation
     runs-on: ubuntu-latest
