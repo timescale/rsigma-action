@@ -4,6 +4,10 @@ All notable changes to this action are documented here. The format follows [Keep
 
 ## [1.2.0] - 2026-11-30
 
+### Changed
+
+- The action's pinned `actions/cache` moves to v6.1.0 and `actions/upload-artifact` to v7.0.2. ([#7](https://github.com/timescale/rsigma-action/pull/7))
+
 ### Security
 
 - The install step verified the archive's attestation with `gh attestation verify --repo timescale/rsigma` only, which accepts provenance from any workflow of the repository, any ref, and self-hosted runners. It now pins the signer to `https://github.com/timescale/rsigma/.github/workflows/release-binaries.yml@refs/tags/<version>`, the release workflow at the exact tag being installed, and passes `--deny-self-hosted-runners`. `SHA256SUMS` is verified the same way before the archive's checksum is checked against it. ([#6](https://github.com/timescale/rsigma-action/pull/6))
